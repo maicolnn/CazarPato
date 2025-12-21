@@ -71,7 +71,18 @@ class LoginActivity : AppCompatActivity() {
         else{
             listadoAGrabar ="" to ""
         }
+        //Guardar la información no encriptado
         manejadorArchivo.SaveInformation(listadoAGrabar)
+// GUardar la información encriptado
+        manejadorArchivo = EncriptedSharedPreferencesManager(this)
+        manejadorArchivo.SaveInformation(listadoAGrabar)
+
+        manejadorArchivo = FileInternalManager(this)
+        manejadorArchivo.SaveInformation(listadoAGrabar)
+
+        manejadorArchivo = FileExternalManager(this)
+        manejadorArchivo.SaveInformation(listadoAGrabar)
+
     }
 
     private fun LeerDatosDePreferencias(){

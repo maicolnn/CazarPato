@@ -5,6 +5,10 @@
     <string name="text_remember_me">Remember me</string>
     <string name="text_start_game">Start game</string>
     <string name="text_new_user">New user</string>
+    <string name="text_sign_up">Sign Up</string>
+    <string name="text_confirm_password">Confirm password</string>
+    <string name="text_back_login">Back to Login</string>
+
     <string name="error_email_required">Email is required</string>
     <string name="error_password_required">Password is required</string>
     <string name="error_password_min_length">The password must have at least 3 characters</string>

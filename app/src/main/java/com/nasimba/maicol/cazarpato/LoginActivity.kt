@@ -3,11 +3,14 @@ package com.nasimba.maicol.cazarpato
 import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Bundle
+import android.util.Log
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.auth.FirebaseAuth
 
 class LoginActivity : AppCompatActivity() {
     lateinit var manejadorArchivo: FileHandler
@@ -16,28 +19,26 @@ class LoginActivity : AppCompatActivity() {
     lateinit var buttonLogin: Button
     lateinit var buttonNewUser:Button
     lateinit var checkBoxRecordarme: CheckBox
+    private lateinit var auth: FirebaseAuth
+
     lateinit var mediaPlayer: MediaPlayer
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_login)
-        /*ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }*/
+        
         //Inicialización de variables
-
         manejadorArchivo = SharedPreferencesManager(this)
         editTextEmail = findViewById(R.id.editTextEmail)
         editTextPassword = findViewById(R.id.editTextPassword)
         buttonLogin = findViewById(R.id.buttonLogin)
         buttonNewUser = findViewById(R.id.buttonNewUser)
         checkBoxRecordarme = findViewById(R.id.checkBoxRecordarme)
+        
+        // Initialize Firebase Auth (estilo estándar)
+        auth = FirebaseAuth.getInstance()
 
         LeerDatosDePreferencias()
-
-
 
         //Eventos clic
         buttonLogin.setOnClickListener {
@@ -46,21 +47,42 @@ class LoginActivity : AppCompatActivity() {
             //Validaciones de datos requeridos y formatos
             if(!validateRequiredData())
                 return@setOnClickListener
+            
             //Guardar datos en preferencias.
             GuardarDatosEnPreferencias()
 
-            //Si pasa validación de datos requeridos, ir a pantalla principal
-            val intent = Intent(this, MainActivity::class.java)
-            intent.putExtra(EXTRA_LOGIN, email)
-            startActivity(intent)
-            finish()
+            // Llamar a la autenticación
+            AutenticarUsuario(email, clave)
         }
+        
         buttonNewUser.setOnClickListener{
-
+            // Ir a la pantalla de registro
+            val intent = Intent(this, RegisterActivity::class.java)
+            startActivity(intent)
         }
-        mediaPlayer=MediaPlayer.create(this, R.raw.title_screen)
+        
+        mediaPlayer = MediaPlayer.create(this, R.raw.title_screen)
         mediaPlayer.start()
     }
+
+    fun AutenticarUsuario(email:String, password:String){
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this) { task ->
+                if (task.isSuccessful) {
+                    Log.d(EXTRA_LOGIN, "signInWithEmail:success")
+                    // Al ser exitoso, ir a la pantalla principal
+                    val intencion = Intent(this, MainActivity::class.java)
+                    intencion.putExtra(EXTRA_LOGIN, auth.currentUser!!.email)
+                    startActivity(intencion)
+                    finish()
+                } else {
+                    Log.w(EXTRA_LOGIN, "signInWithEmail:failure", task.exception)
+                    Toast.makeText(baseContext, task.exception!!.message,
+                        Toast.LENGTH_SHORT).show()
+                }
+            }
+    }
+
     private fun GuardarDatosEnPreferencias(){
         val email = editTextEmail.text.toString()
         val clave = editTextPassword.text.toString()
@@ -71,27 +93,28 @@ class LoginActivity : AppCompatActivity() {
         else{
             listadoAGrabar ="" to ""
         }
-        //Guardar la información no encriptado
+        
+        //Guardar la información
         manejadorArchivo.SaveInformation(listadoAGrabar)
-// GUardar la información encriptado
-        manejadorArchivo = EncriptedSharedPreferencesManager(this)
-        manejadorArchivo.SaveInformation(listadoAGrabar)
-
-        manejadorArchivo = FileInternalManager(this)
-        manejadorArchivo.SaveInformation(listadoAGrabar)
-
-        manejadorArchivo = FileExternalManager(this)
-        manejadorArchivo.SaveInformation(listadoAGrabar)
-
+        
+        // También guardamos en los otros manejadores de forma segura
+        try {
+            val encrypted = EncriptedSharedPreferencesManager(this)
+            encrypted.SaveInformation(listadoAGrabar)
+            FileInternalManager(this).SaveInformation(listadoAGrabar)
+            FileExternalManager(this).SaveInformation(listadoAGrabar)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun LeerDatosDePreferencias(){
         val listadoLeido = manejadorArchivo.ReadInformation()
-        if(listadoLeido.first != null){
+        if(listadoLeido.first.isNotEmpty()){
             checkBoxRecordarme.isChecked = true
+            editTextEmail.setText(listadoLeido.first)
+            editTextPassword.setText(listadoLeido.second)
         }
-        editTextEmail.setText ( listadoLeido.first )
-        editTextPassword.setText ( listadoLeido.second )
     }
 
     private fun validateRequiredData():Boolean{
@@ -114,8 +137,11 @@ class LoginActivity : AppCompatActivity() {
         }
         return true
     }
+    
     override fun onDestroy() {
-        mediaPlayer.release()
+        if (::mediaPlayer.isInitialized) {
+            mediaPlayer.release()
+        }
         super.onDestroy()
     }
 }

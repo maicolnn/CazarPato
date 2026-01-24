@@ -35,8 +35,8 @@ class RankingAdapter(private val dataSet: ArrayList<Player>) : RecyclerView.Adap
             val header = LayoutInflater.from(parent.context).inflate(R.layout.ranking_list,parent,false)
             return ViewHolderHeader(header)
         }
-        val header = LayoutInflater.from(parent.context).inflate(R.layout.ranking_list,parent,false)
-        return ViewHolder(header)
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.ranking_list,parent,false)
+        return ViewHolder(view)
     }
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         if (holder is ViewHolderHeader){
@@ -49,7 +49,14 @@ class RankingAdapter(private val dataSet: ArrayList<Player>) : RecyclerView.Adap
             holder.textViewUsuario.setTextColor(holder.textViewUsuario.context.getColor( R.color.colorPrimaryDark))
         }
         else if (holder is ViewHolder) {
-            holder.textViewPosicion.text = position.toString()
+            val medal = when (position) {
+                1 -> "\uD83E\uDD47" // 🥇 Oro
+                2 -> "\uD83E\uDD48" // 🥈 Plata
+                3 -> "\uD83E\uDD49" // 🥉 Bronce
+                else -> ""
+            }
+            
+            holder.textViewPosicion.text = if (medal.isNotEmpty()) "$medal $position" else position.toString()
             holder.textViewPatosCazados.text = dataSet[position-1].huntedDucks.toString()
             holder.textViewUsuario.text = dataSet[position-1].username
         }
